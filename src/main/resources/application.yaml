@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: cloudbucket-backend
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cloudbucket}
+    username: ${DB_USERNAME:cloudbucket}
+    password: ${DB_PASSWORD:secret}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  config:
+    import: optional:file:.env[.properties]
