@@ -11,3 +11,11 @@ spring:
     open-in-view: false
   config:
     import: optional:file:.env[.properties]
+
+cloudbucket:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration: ${JWT_ACCESS_EXPIRATION:15m}
+    refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:30d}
+  storage:
+    default-quota: ${DEFAULT_STORAGE_QUOTA:5GB}
