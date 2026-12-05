@@ -9,10 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @RestController
@@ -52,24 +48,7 @@ public class FileController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable @NonNull UUID fileId
     ) {
-        DownloadedFile downloaded = fileService.downloadFile(principal, fileId);
-
-        MediaType mediaType;
-        try {
-            mediaType = MediaType.parseMediaType(downloaded.contentType());
-        } catch (InvalidMediaTypeException ex) {
-            mediaType = MediaType.APPLICATION_OCTET_STREAM;
-        }
-
-        ContentDisposition contentDisposition = ContentDisposition.attachment()
-                .filename(downloaded.originalName(), StandardCharsets.UTF_8)
-                .build();
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .contentLength(downloaded.sizeBytes())
-                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
-                .body(downloaded.resource());
+        return fileService.downloadFile(principal, fileId).toAttachmentResponse();
     }
 
     @PatchMapping("/{fileId}")

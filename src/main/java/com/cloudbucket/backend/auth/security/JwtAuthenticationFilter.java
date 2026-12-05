@@ -41,7 +41,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     ? requestUri.substring(contextPath.length())
                     : requestUri;
         }
-        return "/api/v1/auth/login".equals(path) || "/api/v1/auth/register".equals(path);
+        return "/api/v1/auth/login".equals(path)
+                || "/api/v1/auth/register".equals(path)
+                || path.startsWith("/api/v1/public/");
     }
 
     @Override

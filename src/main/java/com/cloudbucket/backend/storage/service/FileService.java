@@ -7,6 +7,7 @@ import com.cloudbucket.backend.common.exception.ResourceNotFoundException;
 import com.cloudbucket.backend.common.exception.StorageException;
 import com.cloudbucket.backend.common.exception.StorageQuotaExceededException;
 import com.cloudbucket.backend.common.security.UserPrincipal;
+import com.cloudbucket.backend.sharing.repository.ShareLinkRepository;
 import com.cloudbucket.backend.storage.dto.DownloadedFile;
 import com.cloudbucket.backend.storage.dto.FileResponse;
 import com.cloudbucket.backend.storage.dto.UpdateFileRequest;
@@ -21,10 +22,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -34,6 +37,7 @@ public class FileService {
 
     private final StoredFileRepository storedFileRepository;
     private final FolderRepository folderRepository;
+    private final ShareLinkRepository shareLinkRepository;
     private final UserRepository userRepository;
     private final StorageProvider storageProvider;
 
@@ -67,6 +71,9 @@ public class FileService {
             throw new StorageException("Failed to read uploaded file stream", ex);
         }
 
+        boolean syncActive = TransactionSynchronizationManager.isSynchronizationActive();
+        StorageCleanupUtils.deleteOnRollback(storageProvider, storageKey, log);
+
         try {
             Folder targetFolder = folderId != null ? folderRepository.getReferenceById(folderId) : null;
             StoredFile storedFile = StoredFile.builder()
@@ -82,7 +89,9 @@ public class FileService {
             StoredFile saved = storedFileRepository.saveAndFlush(storedFile);
             return FileResponse.from(saved);
         } catch (RuntimeException ex) {
-            cleanupStoredObjectBestEffort(storageKey);
+            if (!syncActive) {
+                StorageCleanupUtils.deleteBestEffort(storageProvider, storageKey, log);
+            }
             if (ex instanceof DataIntegrityViolationException) {
                 throw new DuplicateResourceException("A file with this name already exists in this location");
             }
@@ -152,13 +161,16 @@ public class FileService {
         String storageKey = storedFile.getStorageKey();
         long sizeBytes = storedFile.getSizeBytes();
 
+        shareLinkRepository.deleteAllByFileId(storedFile.getId());
+        shareLinkRepository.flush();
+
         storedFileRepository.delete(storedFile);
         storedFileRepository.flush();
 
         if (sizeBytes > 0) {
             userRepository.releaseStorage(ownerId, sizeBytes);
         }
-        storageProvider.deleteIfExists(storageKey);
+        StorageCleanupUtils.deleteAfterCommit(storageProvider, List.of(storageKey), log);
     }
 
     private StoredFile findOwnedFile(UUID fileId, UUID ownerId) {
@@ -183,14 +195,6 @@ public class FileService {
         }
         if (exists) {
             throw new DuplicateResourceException("A file with this name already exists in this location");
-        }
-    }
-
-    private void cleanupStoredObjectBestEffort(String storageKey) {
-        try {
-            storageProvider.deleteIfExists(storageKey);
-        } catch (RuntimeException ex) {
-            log.warn("Failed to clean up orphaned storage object {}", storageKey, ex);
         }
     }
 }

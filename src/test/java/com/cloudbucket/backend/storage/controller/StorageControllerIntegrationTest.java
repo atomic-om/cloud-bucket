@@ -328,6 +328,25 @@ class StorageControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void malformedOrNonMultipartUploadReturnsClientError() throws Exception {
+        String token = registerUserAndGetToken("Multipart Tester", "multipart.tester@example.com");
+
+        mockMvc.perform(post("/api/v1/files/upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.MULTIPART_FORM_DATA)
+                        .content("not-a-valid-multipart-payload"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post("/api/v1/files/upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.status").value(415));
+    }
+
     private String registerUserAndGetToken(String fullName, String email) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

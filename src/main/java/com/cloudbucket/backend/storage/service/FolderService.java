@@ -5,6 +5,7 @@ import com.cloudbucket.backend.common.exception.BadRequestException;
 import com.cloudbucket.backend.common.exception.DuplicateResourceException;
 import com.cloudbucket.backend.common.exception.ResourceNotFoundException;
 import com.cloudbucket.backend.common.security.UserPrincipal;
+import com.cloudbucket.backend.sharing.repository.ShareLinkRepository;
 import com.cloudbucket.backend.storage.dto.BreadcrumbItem;
 import com.cloudbucket.backend.storage.dto.CreateFolderRequest;
 import com.cloudbucket.backend.storage.dto.FileResponse;
@@ -17,6 +18,7 @@ import com.cloudbucket.backend.storage.provider.StorageProvider;
 import com.cloudbucket.backend.storage.repository.FolderRepository;
 import com.cloudbucket.backend.storage.repository.StoredFileRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +30,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FolderService {
 
     private final FolderRepository folderRepository;
     private final StoredFileRepository storedFileRepository;
+    private final ShareLinkRepository shareLinkRepository;
     private final UserRepository userRepository;
     private final StorageProvider storageProvider;
 
@@ -158,6 +162,10 @@ public class FolderService {
         List<String> storageKeys = files.stream().map(StoredFile::getStorageKey).toList();
 
         if (!files.isEmpty()) {
+            List<UUID> fileIds = files.stream().map(StoredFile::getId).toList();
+            shareLinkRepository.deleteAllByFileIdIn(fileIds);
+            shareLinkRepository.flush();
+
             storedFileRepository.deleteAll(files);
             storedFileRepository.flush();
         }
@@ -171,9 +179,7 @@ public class FolderService {
             userRepository.releaseStorage(ownerId, totalReclaimedBytes);
         }
 
-        for (String storageKey : storageKeys) {
-            storageProvider.deleteIfExists(storageKey);
-        }
+        StorageCleanupUtils.deleteAfterCommit(storageProvider, storageKeys, log);
     }
 
     private Folder findOwnedFolder(UUID folderId, UUID ownerId, String notFoundMessage) {

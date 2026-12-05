@@ -18,6 +18,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -99,12 +101,48 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded() {
+        return buildResponse(
+                HttpStatus.CONTENT_TOO_LARGE,
+                HttpStatus.CONTENT_TOO_LARGE.getReasonPhrase(),
+                "Maximum upload size exceeded"
+        );
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipartException() {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "Bad Request",
+                "Invalid multipart upload request"
+        );
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials() {
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 "Unauthorized",
                 "Invalid email or password"
+        );
+    }
+
+    @ExceptionHandler(InvalidSharePasswordException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSharePassword(InvalidSharePasswordException e) {
+        return buildResponse(
+                HttpStatus.UNAUTHORIZED,
+                "Unauthorized",
+                e.getMessage()
+        );
+    }
+
+    @ExceptionHandler(ShareExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleShareExpired(ShareExpiredException e) {
+        return buildResponse(
+                HttpStatus.GONE,
+                HttpStatus.GONE.getReasonPhrase(),
+                e.getMessage()
         );
     }
 
