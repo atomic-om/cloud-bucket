@@ -139,7 +139,7 @@ public class FileService {
 
         Pageable pageable = StorageNameUtils.createPageable(page, size, Sort.by(sortDirection, sortBy));
         Page<StoredFile> filesPage = folderId == null
-                ? storedFileRepository.findAllByOwnerIdAndFolderIsNull(ownerId, pageable)
+                ? storedFileRepository.findAllByOwnerId(ownerId, pageable)
                 : storedFileRepository.findAllByOwnerIdAndFolderId(ownerId, folderId, pageable);
 
         return PageResponse.from(filesPage.map(FileResponse::from));

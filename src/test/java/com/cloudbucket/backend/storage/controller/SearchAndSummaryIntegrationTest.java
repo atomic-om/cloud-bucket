@@ -74,6 +74,13 @@ class SearchAndSummaryIntegrationTest {
         uploadFile(ownerToken, "inside.txt", MediaType.TEXT_PLAIN_VALUE, "inside".getBytes(StandardCharsets.UTF_8), folderId);
 
         mockMvc.perform(get("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(4)))
+                .andExpect(jsonPath("$.items[0].originalName").value("inside.txt"))
+                .andExpect(jsonPath("$.totalElements").value(4));
+
+        mockMvc.perform(get("/api/v1/files")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .param("page", "0")
                         .param("size", "2")
@@ -85,7 +92,7 @@ class SearchAndSummaryIntegrationTest {
                 .andExpect(jsonPath("$.items[1].originalName").value("bravo.txt"))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(2))
-                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalElements").value(4))
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.first").value(true))
                 .andExpect(jsonPath("$.last").value(false));
@@ -97,8 +104,9 @@ class SearchAndSummaryIntegrationTest {
                         .param("sortBy", "originalName")
                         .param("direction", "asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].originalName").value("charlie.txt"))
+                .andExpect(jsonPath("$.items[1].originalName").value("inside.txt"))
                 .andExpect(jsonPath("$.first").value(false))
                 .andExpect(jsonPath("$.last").value(true));
 

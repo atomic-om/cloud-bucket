@@ -21,7 +21,7 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
 
     List<StoredFile> findAllByOwnerIdAndFolderIdOrderByOriginalNameAsc(UUID ownerId, UUID folderId);
 
-    Page<StoredFile> findAllByOwnerIdAndFolderIsNull(UUID ownerId, Pageable pageable);
+    Page<StoredFile> findAllByOwnerId(UUID ownerId, Pageable pageable);
 
     Page<StoredFile> findAllByOwnerIdAndFolderId(UUID ownerId, UUID folderId, Pageable pageable);
 

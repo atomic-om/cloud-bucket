@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
@@ -100,7 +101,16 @@ public class ShareService {
 
         StoredFile file = shareLink.getFile();
         Resource resource = storageProvider.loadAsResource(file.getStorageKey());
-        shareLinkRepository.incrementDownloadCount(shareLink.getId());
+        try {
+            shareLinkRepository.incrementDownloadCount(shareLink.getId());
+        } catch (RuntimeException ex) {
+            try {
+                resource.getInputStream().close();
+            } catch (IOException closeEx) {
+                ex.addSuppressed(closeEx);
+            }
+            throw ex;
+        }
 
         return new DownloadedFile(
                 file.getOriginalName(),
