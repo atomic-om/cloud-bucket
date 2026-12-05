@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -40,6 +41,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             path = requestUri.startsWith(contextPath)
                     ? requestUri.substring(contextPath.length())
                     : requestUri;
+        }
+        boolean isGetRequest = HttpMethod.GET.matches(request.getMethod());
+        if (isGetRequest && ("/".equals(path)
+                || "/index.html".equals(path)
+                || "/share.html".equals(path)
+                || "/favicon.ico".equals(path)
+                || path.startsWith("/assets/"))) {
+            return true;
         }
         return "/api/v1/auth/login".equals(path)
                 || "/api/v1/auth/register".equals(path)

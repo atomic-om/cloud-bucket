@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBucket — Shared File</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <main class="share-page">
+    <div class="share-topbar">
+      <a href="/" class="brand" style="text-decoration:none;">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+          </svg>
+        </span>
+        <span>CloudBucket</span>
+      </a>
+      <button id="share-theme-toggle" type="button" class="btn-icon" aria-label="Toggle theme"></button>
+    </div>
+
+    <section id="share-content" class="share-card" aria-live="polite">
+      <div class="empty-state" style="border:0;padding:18px 8px;">
+        <p>Loading shared file...</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/assets/js/share-page.js"></script>
+</body>
+</html>
