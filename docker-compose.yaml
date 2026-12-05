@@ -4,18 +4,41 @@ services:
     container_name: cloudbucket-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-cloudbucket}
-      POSTGRES_USER: ${DB_USERNAME:-cloudbucket}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      POSTGRES_DB: ${POSTGRES_DB:-${DB_NAME:-cloudbucket}}
+      POSTGRES_USER: ${POSTGRES_USER:-${DB_USERNAME:-cloudbucket}}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD:-secret}}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
-      - cloudbucket_pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cloudbucket} -d ${DB_NAME:-cloudbucket}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-${DB_USERNAME:-cloudbucket}} -d ${POSTGRES_DB:-${DB_NAME:-cloudbucket}}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: cloudbucket-rustfs
+    restart: unless-stopped
+    environment:
+      RUSTFS_VOLUMES: "/data"
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+    ports:
+      - "${S3_PORT:-9000}:9000"
+      - "${S3_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - s3_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/health || nc -z localhost 9000"]
       interval: 5s
       timeout: 5s
       retries: 5
 
 volumes:
-  cloudbucket_pgdata:
+  postgres_data:
+  s3_data:

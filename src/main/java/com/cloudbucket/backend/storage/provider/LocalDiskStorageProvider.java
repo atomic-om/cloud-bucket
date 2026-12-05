@@ -3,6 +3,7 @@ package com.cloudbucket.backend.storage.provider;
 import com.cloudbucket.backend.common.exception.StorageException;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 @Component
+@ConditionalOnProperty(name = "cloudbucket.storage.provider", havingValue = "local", matchIfMissing = true)
 public class LocalDiskStorageProvider implements StorageProvider {
 
     private final String configuredLocalPath;
@@ -43,7 +45,7 @@ public class LocalDiskStorageProvider implements StorageProvider {
     }
 
     @Override
-    public String store(InputStream inputStream, String storageKey) {
+    public StoredObjectResult store(InputStream inputStream, String storageKey) {
         Path targetPath = resolveSafePath(storageKey);
         try {
             Path parent = targetPath.getParent();
@@ -52,11 +54,13 @@ public class LocalDiskStorageProvider implements StorageProvider {
             }
 
             MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            long sizeBytes;
             try (DigestInputStream digestStream = new DigestInputStream(inputStream, sha256);
                  OutputStream outputStream = Files.newOutputStream(targetPath, StandardOpenOption.CREATE_NEW)) {
-                digestStream.transferTo(outputStream);
+                sizeBytes = digestStream.transferTo(outputStream);
             }
-            return HexFormat.of().formatHex(sha256.digest());
+            String checksumSha256 = HexFormat.of().formatHex(sha256.digest());
+            return new StoredObjectResult(storageKey, sizeBytes, checksumSha256);
         } catch (IOException | NoSuchAlgorithmException ex) {
             try {
                 Files.deleteIfExists(targetPath);

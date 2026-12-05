@@ -15,6 +15,7 @@ import com.cloudbucket.backend.storage.dto.UpdateFileRequest;
 import com.cloudbucket.backend.storage.entity.Folder;
 import com.cloudbucket.backend.storage.entity.StoredFile;
 import com.cloudbucket.backend.storage.provider.StorageProvider;
+import com.cloudbucket.backend.storage.provider.StoredObjectResult;
 import com.cloudbucket.backend.storage.repository.FolderRepository;
 import com.cloudbucket.backend.storage.repository.StoredFileRepository;
 import lombok.RequiredArgsConstructor;
@@ -73,9 +74,9 @@ public class FileService {
         String storageKey = ownerId + "/" + UUID.randomUUID();
         String contentType = StorageNameUtils.normalizeContentType(file.getContentType());
 
-        String checksumSha256;
+        StoredObjectResult storedObject;
         try (InputStream inputStream = file.getInputStream()) {
-            checksumSha256 = storageProvider.store(inputStream, storageKey);
+            storedObject = storageProvider.store(inputStream, storageKey);
         } catch (IOException ex) {
             throw new StorageException("Failed to read uploaded file stream", ex);
         }
@@ -90,7 +91,7 @@ public class FileService {
                     .storageKey(storageKey)
                     .contentType(contentType)
                     .sizeBytes(sizeBytes)
-                    .checksumSha256(checksumSha256)
+                    .checksumSha256(storedObject.checksumSha256())
                     .owner(userRepository.getReferenceById(ownerId))
                     .folder(targetFolder)
                     .build();

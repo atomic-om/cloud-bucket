@@ -41,9 +41,11 @@ class LocalDiskStorageProviderTest {
                 .formatHex(MessageDigest.getInstance("SHA-256").digest(content));
 
         String storageKey = "user-1/file-1";
-        String actualChecksum = storageProvider.store(new ByteArrayInputStream(content), storageKey);
+        StoredObjectResult result = storageProvider.store(new ByteArrayInputStream(content), storageKey);
 
-        assertEquals(expectedChecksum, actualChecksum);
+        assertEquals(storageKey, result.storageKey());
+        assertEquals(content.length, result.sizeBytes());
+        assertEquals(expectedChecksum, result.checksumSha256());
         assertTrue(Files.exists(tempDir.resolve(storageKey)));
 
         Resource resource = storageProvider.loadAsResource(storageKey);

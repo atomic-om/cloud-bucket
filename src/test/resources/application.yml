@@ -4,6 +4,7 @@ cloudbucket:
     access-token-expiration: 15m
   storage:
     default-quota: 5GB
+    provider: local
     local-path: ./build/test-storage-data
   cors:
     allowed-origins: http://localhost:3000,http://localhost:5173

@@ -29,4 +29,13 @@ cloudbucket:
     refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:30d}
   storage:
     default-quota: ${DEFAULT_STORAGE_QUOTA:5GB}
+    provider: ${STORAGE_PROVIDER:local}
     local-path: ${LOCAL_STORAGE_PATH:./storage-data}
+    s3:
+      endpoint: ${S3_ENDPOINT:http://localhost:9000}
+      region: ${S3_REGION:us-east-1}
+      bucket: ${S3_BUCKET:cloudbucket}
+      access-key: ${S3_ACCESS_KEY:rustfsadmin}
+      secret-key: ${S3_SECRET_KEY:rustfsadmin}
+      path-style-access: ${S3_PATH_STYLE_ACCESS:true}
+      auto-create-bucket: ${S3_AUTO_CREATE_BUCKET:true}

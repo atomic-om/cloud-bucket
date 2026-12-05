@@ -6,7 +6,7 @@ import java.io.InputStream;
 
 public interface StorageProvider {
 
-    String store(InputStream inputStream, String storageKey);
+    StoredObjectResult store(InputStream inputStream, String storageKey);
 
     Resource loadAsResource(String storageKey);
 
