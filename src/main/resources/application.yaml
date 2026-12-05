@@ -1,6 +1,10 @@
 spring:
   application:
     name: cloudbucket-backend
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:100MB}
+      max-request-size: ${MAX_REQUEST_SIZE:100MB}
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cloudbucket}
     username: ${DB_USERNAME:cloudbucket}
@@ -19,3 +23,4 @@ cloudbucket:
     refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:30d}
   storage:
     default-quota: ${DEFAULT_STORAGE_QUOTA:5GB}
+    local-path: ${LOCAL_STORAGE_PATH:./storage-data}

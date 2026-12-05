@@ -45,3 +45,6 @@ out/
 .DS_Store
 Thumbs.db
 *.log
+
+### Local Storage ###
+storage-data/

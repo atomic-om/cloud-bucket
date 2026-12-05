@@ -62,6 +62,25 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(StorageQuotaExceededException.class)
+    public ResponseEntity<ErrorResponse> handleStorageQuotaExceeded(StorageQuotaExceededException e) {
+        return buildResponse(
+                HttpStatus.CONTENT_TOO_LARGE,
+                HttpStatus.CONTENT_TOO_LARGE.getReasonPhrase(),
+                e.getMessage()
+        );
+    }
+
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<ErrorResponse> handleStorageException(StorageException e) {
+        log.error("Storage operation failed", e);
+        return buildResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Internal Server Error",
+                e.getMessage()
+        );
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable() {
         return buildResponse(
