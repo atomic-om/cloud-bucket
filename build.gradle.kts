@@ -23,6 +23,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.0")
     implementation(platform("software.amazon.awssdk:bom:2.31.15"))
     implementation("software.amazon.awssdk:s3")
     implementation("io.jsonwebtoken:jjwt-api:0.13.0")

@@ -5,6 +5,8 @@ import com.cloudbucket.backend.common.security.UserPrincipal;
 import com.cloudbucket.backend.storage.dto.FileResponse;
 import com.cloudbucket.backend.storage.dto.UpdateFileRequest;
 import com.cloudbucket.backend.storage.service.FileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -27,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
+@Tag(name = "Files", description = "Paginated file listing, upload, download, rename/move, and deletion")
 @RestController
 @RequestMapping("/api/v1/files")
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ public class FileController {
 
     private final FileService fileService;
 
+    @Operation(summary = "List paginated files across all folders or inside a specific folder")
     @GetMapping
     public ResponseEntity<PageResponse<FileResponse>> listFiles(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -46,6 +50,7 @@ public class FileController {
         return ResponseEntity.ok(fileService.listFiles(principal, folderId, page, size, sortBy, direction));
     }
 
+    @Operation(summary = "Upload a file to root or a target folder")
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileResponse> uploadFile(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -55,6 +60,7 @@ public class FileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(fileService.uploadFile(principal, file, folderId));
     }
 
+    @Operation(summary = "Download an owned file")
     @GetMapping("/{fileId}/download")
     public ResponseEntity<Resource> downloadFile(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -63,6 +69,7 @@ public class FileController {
         return fileService.downloadFile(principal, fileId).toAttachmentResponse();
     }
 
+    @Operation(summary = "Rename or move a file")
     @PatchMapping("/{fileId}")
     public ResponseEntity<FileResponse> updateFile(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -72,6 +79,7 @@ public class FileController {
         return ResponseEntity.ok(fileService.updateFile(principal, fileId, request));
     }
 
+    @Operation(summary = "Delete a file and reclaim its storage quota")
     @DeleteMapping("/{fileId}")
     public ResponseEntity<Void> deleteFile(
             @AuthenticationPrincipal UserPrincipal principal,

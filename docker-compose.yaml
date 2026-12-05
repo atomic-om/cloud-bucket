@@ -39,6 +39,40 @@ services:
       timeout: 5s
       retries: 5
 
+  app:
+    build: .
+    container_name: cloudbucket-app
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-${DB_NAME:-cloudbucket}}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-${DB_USERNAME:-cloudbucket}}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD:-secret}}
+      JWT_SECRET: ${JWT_SECRET:-Y2xvdWRidWNrZXQtZGV2LWp3dC1zZWNyZXQta2V5LTI1Ni1iaXRzLTEyMzQ1Ng==}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-15m}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-30d}
+      DEFAULT_STORAGE_QUOTA: ${DEFAULT_STORAGE_QUOTA:-5GB}
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-100MB}
+      MAX_REQUEST_SIZE: ${MAX_REQUEST_SIZE:-100MB}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-s3}
+      LOCAL_STORAGE_PATH: /app/storage-data
+      S3_ENDPOINT: http://rustfs:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-cloudbucket}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+      S3_PATH_STYLE_ACCESS: ${S3_PATH_STYLE_ACCESS:-true}
+      S3_AUTO_CREATE_BUCKET: ${S3_AUTO_CREATE_BUCKET:-true}
+    volumes:
+      - app_storage_data:/app/storage-data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   s3_data:
+  app_storage_data:
