@@ -1,8 +1,8 @@
 <div align="center">
 
-# ☁️ CloudBucket Backend
+# ☁️ CloudBucket
 
-**Self-hosted cloud file storage backend** built with **Java 21**, **Spring Boot 4**, **Spring Security 7**, **PostgreSQL**, and pluggable **Local Disk / RustFS (S3)** object storage.
+**Self-hosted cloud storage application** featuring a built-in web drive UI, **Java 21**, **Spring Boot 4**, **Spring Security 7**, **PostgreSQL**, and pluggable **Local Disk / RustFS (S3)** object storage.
 
 [![Java 21](https://img.shields.io/badge/Java-21-orange?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -16,22 +16,24 @@
 
 ## ✨ Key Features
 
+- 🖥️ **Built-In Web Drive UI & Public Share Page:** Responsive HTML5/CSS/JS dashboard served at `http://localhost:8080/` (with light/dark theme, drag-and-drop uploads, Grid/List views, breadcrumbs, folder picker moves, and quota meter) plus a standalone public share page at `http://localhost:8080/share.html?token=...`.
 - 🔐 **JWT Auth & Atomic Storage Quotas:** Stateless JWT authentication with BCrypt password hashing and atomic `reserveStorage` / `releaseStorage` database quota enforcement.
 - 📁 **Nested Folders & File Management:** Hierarchical folders with breadcrumb trails, cycle-safe moves, case-insensitive sibling uniqueness, multipart uploads, and UTF-8 `Content-Disposition` downloads.
-- 🔗 **Public & Password-Protected Expiring Share Links:** Cryptographically random URL-safe tokens with optional BCrypt passwords, expiration enforcement (`410 Gone`), and download counters.
+- 🔗 **Public & Password-Protected Expiring Share Links:** Cryptographically random URL-safe tokens with optional BCrypt passwords, expiration enforcement (`410 Gone`), link revocation, and download counters.
 - 🔍 **Unified Search, Pagination & Storage Analytics:** Whitelisted sorting, `LIKE` wildcard-escaped search across folders and MIME categories, and per-category storage usage breakdowns.
-- 🪣 **Pluggable Storage Engine:** Switch seamlessly between `LocalDiskStorageProvider` and `S3StorageProvider` (AWS SDK v2 against RustFS or AWS S3) via configuration.
+- 🪣 **Pluggable Storage Engine:** Switch between `LocalDiskStorageProvider` and `S3StorageProvider` (AWS SDK v2 against RustFS or AWS S3) via configuration.
 - 📖 **Interactive Swagger UI / OpenAPI 3 Docs:** Auto-generated API documentation with JWT Bearer authorization support at `/swagger-ui.html`.
 
 ---
 
 ## 🏗️ Architecture
 
-CloudBucket cleanly separates **relational metadata** from **binary object storage**:
+CloudBucket runs as a unified three-layer flow: **static HTML/CSS/JS UI** (`src/main/resources/static/`) + **Spring Boot 4 REST API** → **PostgreSQL relational metadata** + **pluggable `StorageProvider`** (`LocalDiskStorageProvider` or `S3StorageProvider` via RustFS/S3):
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
-| **API & Security** | Spring WebMVC + Spring Security 7 + JJWT | Stateless JWT filter, request validation, CORS, and unified error responses (`GlobalExceptionHandler`) |
+| **Web UI** | Semantic HTML5 + CSS + Vanilla ES2022+ (`src/main/resources/static/`) | Sign-in/register flow, drive explorer, drag-and-drop uploads, share management, and public download landing page |
+| **API & Security** | Spring WebMVC + Spring Security 7 + JJWT | Stateless JWT filter, request validation, CORS, and unified JSON error responses (`GlobalExceptionHandler`) |
 | **Metadata & Quotas** | PostgreSQL 17 + Spring Data JPA | Users, atomic storage quotas, hierarchical `folders`, `files` metadata (SHA-256, MIME type, UUID `storageKey`), and `share_links` |
 | **Blob Storage** | `StorageProvider` (`LocalDisk` / `S3Client`) | Streaming uploads/downloads with SHA-256 digest calculation on local disk or RustFS / S3 |
 | **Consistency** | `StorageCleanupUtils` (`TransactionSynchronization`) | Cleans up uploaded blobs on rollback (`afterCompletion != STATUS_COMMITTED`) and defers physical deletes until `afterCommit()` |
@@ -40,25 +42,35 @@ CloudBucket cleanly separates **relational metadata** from **binary object stora
 
 ## 🚀 Quickstart
 
-### Option A — Local Development (IDE + Docker Infra)
+### 1. Clone & Configure
 
 ```powershell
+git clone https://github.com/atomic-om/cloud-bucket.git
+cd cloud-bucket
 cp .env.example .env
+```
+
+### 2. Start CloudBucket
+
+**Option A — Local Development (IDE / Gradle + Docker Infra):**
+
+```powershell
 docker compose up -d postgres rustfs
 .\gradlew.bat bootRun
 ```
 
-### Option B — Full-Stack Docker Compose
+**Option B — Full-Stack Docker Compose:**
 
 ```powershell
-cp .env.example .env
 docker compose up -d --build
 ```
 
-> **Service URLs**
-> - 📖 **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+> **Live Entry Points**
+> - 🖥️ **Web Dashboard:** `http://localhost:8080/`
+> - 🔗 **Public Share Page:** `http://localhost:8080/share.html?token=...`
+> - 📖 **Interactive API Docs (Swagger UI):** `http://localhost:8080/swagger-ui.html`
 > - 📄 **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
-> - 🪣 **RustFS Console:** `http://localhost:9001` *(default: `rustfsadmin` / `rustfsadmin`)*
+> - 🪣 **RustFS Storage Console:** `http://localhost:9001` *(default: `rustfsadmin` / `rustfsadmin`)*
 
 ---
 
@@ -147,6 +159,6 @@ Explore and test every endpoint interactively in **[Swagger UI](http://localhost
 
 ## 💖 Support the Project
 
-- ⭐ **Star the repository** on [GitHub](https://github.com/atomic-om/cloudbucket-backend) if you found CloudBucket useful.
-- 🐛 **Report bugs or request features** via [GitHub Issues](https://github.com/atomic-om/cloudbucket-backend/issues).
-- 🤝 **Submit Pull Requests** to contribute improvements.
+- ⭐ **Star the repository** on [GitHub](https://github.com/atomic-om/cloud-bucket) if you found CloudBucket useful.
+- 🐛 **Report bugs or request features** via [GitHub Issues](https://github.com/atomic-om/cloud-bucket/issues).
+- 🤝 **Submit Pull Requests** to [atomic-om/cloud-bucket](https://github.com/atomic-om/cloud-bucket) to contribute improvements.
