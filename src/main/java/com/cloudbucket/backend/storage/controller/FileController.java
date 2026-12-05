@@ -1,7 +1,7 @@
 package com.cloudbucket.backend.storage.controller;
 
+import com.cloudbucket.backend.common.dto.PageResponse;
 import com.cloudbucket.backend.common.security.UserPrincipal;
-import com.cloudbucket.backend.storage.dto.DownloadedFile;
 import com.cloudbucket.backend.storage.dto.FileResponse;
 import com.cloudbucket.backend.storage.dto.UpdateFileRequest;
 import com.cloudbucket.backend.storage.service.FileService;
@@ -33,6 +33,18 @@ import java.util.UUID;
 public class FileController {
 
     private final FileService fileService;
+
+    @GetMapping
+    public ResponseEntity<PageResponse<FileResponse>> listFiles(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) UUID folderId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction
+    ) {
+        return ResponseEntity.ok(fileService.listFiles(principal, folderId, page, size, sortBy, direction));
+    }
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileResponse> uploadFile(

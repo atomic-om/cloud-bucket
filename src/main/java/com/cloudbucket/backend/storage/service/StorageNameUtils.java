@@ -2,6 +2,9 @@ package com.cloudbucket.backend.storage.service;
 
 import com.cloudbucket.backend.common.exception.BadRequestException;
 import com.cloudbucket.backend.common.security.UserPrincipal;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
@@ -12,6 +15,8 @@ final class StorageNameUtils {
 
     private static final int MAX_NAME_LENGTH = 255;
     private static final int MAX_CONTENT_TYPE_LENGTH = 150;
+    private static final int MIN_PAGE_SIZE = 1;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private StorageNameUtils() {
     }
@@ -62,5 +67,20 @@ final class StorageNameUtils {
         } catch (InvalidMediaTypeException ex) {
             return MediaType.APPLICATION_OCTET_STREAM_VALUE;
         }
+    }
+
+    static Pageable createPageable(int page, int size, Sort sort) {
+        if (page < 0) {
+            throw new BadRequestException("Page index must not be negative");
+        }
+        int clampedSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
+        return PageRequest.of(page, clampedSize, sort);
+    }
+
+    static String escapeLikeWildcards(String input) {
+        return input
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }

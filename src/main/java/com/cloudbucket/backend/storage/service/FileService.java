@@ -1,6 +1,7 @@
 package com.cloudbucket.backend.storage.service;
 
 import com.cloudbucket.backend.auth.repository.UserRepository;
+import com.cloudbucket.backend.common.dto.PageResponse;
 import com.cloudbucket.backend.common.exception.BadRequestException;
 import com.cloudbucket.backend.common.exception.DuplicateResourceException;
 import com.cloudbucket.backend.common.exception.ResourceNotFoundException;
@@ -20,6 +21,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -28,12 +32,17 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "originalName", "sizeBytes", "createdAt", "updatedAt"
+    );
 
     private final StoredFileRepository storedFileRepository;
     private final FolderRepository folderRepository;
@@ -97,6 +106,42 @@ public class FileService {
             }
             throw ex;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<FileResponse> listFiles(
+            UserPrincipal principal,
+            UUID folderId,
+            int page,
+            int size,
+            String sortBy,
+            String direction
+    ) {
+        UUID ownerId = StorageNameUtils.requireUserId(principal);
+
+        if (sortBy == null || !ALLOWED_SORT_FIELDS.contains(sortBy)) {
+            throw new BadRequestException("Invalid sortBy field: " + sortBy);
+        }
+
+        Sort.Direction sortDirection;
+        if ("asc".equalsIgnoreCase(direction)) {
+            sortDirection = Sort.Direction.ASC;
+        } else if ("desc".equalsIgnoreCase(direction)) {
+            sortDirection = Sort.Direction.DESC;
+        } else {
+            throw new BadRequestException("Invalid sort direction: " + direction);
+        }
+
+        if (folderId != null && folderRepository.findByIdAndOwnerId(folderId, ownerId).isEmpty()) {
+            throw new ResourceNotFoundException("Folder not found");
+        }
+
+        Pageable pageable = StorageNameUtils.createPageable(page, size, Sort.by(sortDirection, sortBy));
+        Page<StoredFile> filesPage = folderId == null
+                ? storedFileRepository.findAllByOwnerIdAndFolderIsNull(ownerId, pageable)
+                : storedFileRepository.findAllByOwnerIdAndFolderId(ownerId, folderId, pageable);
+
+        return PageResponse.from(filesPage.map(FileResponse::from));
     }
 
     @Transactional(readOnly = true)
