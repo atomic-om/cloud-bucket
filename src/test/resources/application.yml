@@ -1,0 +1,8 @@
+cloudbucket:
+  jwt:
+    secret: dGVzdC1zZWNyZXQta2V5LWZvci1jbG91ZGJ1Y2tldC1qd3QtdGVzdGluZy0yNTYtYml0cw==
+    access-token-expiration: 15m
+  storage:
+    default-quota: 5GB
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:5173
